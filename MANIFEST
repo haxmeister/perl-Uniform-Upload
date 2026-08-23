@@ -1,0 +1,10 @@
+Changes
+LICENSE
+lib/Uniform/Upload.pm
+lib/Uniform/Upload/File.pm
+Makefile.PL
+MANIFEST
+MANIFEST.SKIP
+t/00-load.t
+t/01-methods.t
+t/02-file.t

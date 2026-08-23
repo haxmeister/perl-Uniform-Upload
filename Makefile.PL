@@ -7,11 +7,12 @@ WriteMakefile(
     AUTHOR           => 'Joshua S. Day <HAX@cpan.org>',
     VERSION_FROM     => 'lib/Uniform/Upload.pm',
     ABSTRACT_FROM    => 'lib/Uniform/Upload.pm',
-    LICENSE          => 'mit', # Bound tightly to your GitHub repository MIT declaration profile
+    LICENSE          => 'mit',
     MIN_PERL_VERSION => '5.010000',
 
     PREREQ_PM => {
-        'Uniform' => '1.00', # Securely ties structural exception boundaries to your global brand core
+        'Uniform::Exceptions' => '1.00',
+        'Uniform::Utils'      => '1.01', # for parse_size_limit()
     },
 
     TEST_REQUIRES => {

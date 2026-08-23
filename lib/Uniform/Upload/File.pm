@@ -5,6 +5,7 @@ use warnings;
 use File::Copy qw(copy);
 use File::Basename qw(basename);
 use Uniform::Exceptions;
+use Uniform::Utils qw(parse_size_limit);
 
 our $VERSION = '0.01';
 
@@ -27,28 +28,13 @@ sub type     { my $self = shift; return $self->{type} }
 sub filename { my $self = shift; return $self->{filename} }
 
 # Validates the file's size against a human-readable max, e.g. '2M', '500K', '1G', or a plain byte count.
-# Throws a ValidationError if the file exceeds the limit. Returns $self on success for chaining.
+# Delegates the string parsing to Uniform::Utils::parse_size_limit, shared across the
+# Uniform ecosystem. Throws a ValidationError if the file exceeds the limit (parse_size_limit
+# throws its own ValidationError for a missing/unparsable limit string). Returns $self on success.
 sub max_size {
     my ($self, $limit) = @_;
 
-    unless (defined $limit && length $limit) {
-        Uniform::Exceptions->throw(
-            type    => 'ValidationError',
-            message => 'max_size requires a defined size limit string (e.g. "2M")',
-        );
-    }
-
-    my %multiplier = ( K => 1024, M => 1024**2, G => 1024**3 );
-    my ($num, $unit) = $limit =~ /^([\d.]+)\s*([KMG]?)$/i;
-
-    unless (defined $num) {
-        Uniform::Exceptions->throw(
-            type    => 'ValidationError',
-            message => "max_size received an unparsable limit string: '$limit'",
-        );
-    }
-
-    my $bytes = $unit ? $num * $multiplier{uc $unit} : $num;
+    my $bytes = parse_size_limit($limit);
 
     if (($self->{size} || 0) > $bytes) {
         Uniform::Exceptions->throw(
@@ -207,10 +193,12 @@ construction time, unless it has since been overwritten by L</sanitize_filename>
 
 =head2 max_size( $limit )
 
-Validates that L</size> does not exceed C<$limit>. C<$limit> may be a human-readable
-size string such as C<'2M'>, C<'500K'>, or C<'1G'> (kilobytes/megabytes/gigabytes,
-1024-based), or a plain number of bytes. Throws a C<ValidationError> if C<$limit>
-is missing, unparsable, or exceeded. Returns C<$self> on success.
+Validates that L</size> does not exceed C<$limit>. Size string parsing is delegated
+to L<Uniform::Utils/parse_size_limit>: C<$limit> may be a human-readable size string
+such as C<'2M'>, C<'500K'>, or C<'1G'> (kilobytes/megabytes/gigabytes, 1024-based),
+or a plain number of bytes. Throws a C<ValidationError> if C<$limit> is missing or
+unparsable (raised by L<Uniform::Utils/parse_size_limit>), or if the limit is
+exceeded (raised here). Returns C<$self> on success.
 
 =head2 allowed_types( \@mime_types )
 
@@ -243,7 +231,7 @@ success.
 
 =head1 SEE ALSO
 
-L<Uniform::Upload>, L<Uniform::Exceptions>
+L<Uniform::Upload>, L<Uniform::Exceptions>, L<Uniform::Utils>
 
 =head1 AUTHOR
 

@@ -1,5 +1,6 @@
 Revision history for Uniform::Upload
-
+0.03  2026-08-23
+        - added parse_multipart_stream to reduce boilerplate
 0.02  2026-08-23
         - Abstracted Uniform::Upload as a base class for extension drivers.
         - Added constructor delegation support (SUPER::new) for framework drivers.

@@ -7,7 +7,7 @@ use Uniform::Exceptions;
 use Uniform::Upload::File;
 use Carp qw(croak);
 
-our $VERSION = '0.02';
+our $VERSION = '0.03';
 
 sub new {
     my ($class, %args) = @_;
@@ -53,7 +53,52 @@ sub extract {
     my ($self) = @_;
     croak ref($self) . " must implement extract()";
 }
+sub parse_multipart_stream {
+    my ($class, $content_type, $body) = @_;
 
+    return [] unless defined $content_type && $content_type =~ /multipart\/form-data/i;
+
+    my ($boundary) = $content_type =~ /boundary=([^\s;]+)/i;
+    return [] unless $boundary;
+    $boundary =~ s/^["']|["']$//g;
+
+    my @files;
+    my @parts = split(/--\Q$boundary\E/, $body);
+
+    for my $part (@parts) {
+        next if !defined $part || $part =~ /^\s*--\s*$/ || $part eq '';
+
+        my ($raw_headers, $content) = split(/\r?\n\r?\n/, $part, 2);
+        next unless defined $raw_headers && defined $content;
+
+        $content =~ s/\r?\n$//;
+
+        if ($raw_headers =~ /Content-Disposition:\s*form-data;\s*([^;\r\n]+)(?:;\s*filename="([^"]+)"|;\s*filename=([^\s;\r\n]+))?/i) {
+            my $name_attr = $1;
+            my $filename  = $2 || $3;
+
+            next unless defined $filename && $filename ne '';
+
+            my ($field_name) = $name_attr =~ /name="([^"]+)"|name=([^\s;\r\n]+)/i;
+            $field_name ||= 'upload';
+
+            my $type = 'application/octet-stream';
+            if ($raw_headers =~ /Content-Type:\s*([^\s;\r\n]+)/i) {
+                $type = $1;
+            }
+
+            push @files, {
+                name     => $field_name,
+                filename => $filename,
+                size     => length($content),
+                type     => $type,
+                data     => $content,
+            };
+        }
+    }
+
+    return \@files;
+}
 1;
 
 __END__
